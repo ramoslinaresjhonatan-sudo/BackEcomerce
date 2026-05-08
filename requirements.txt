@@ -1,0 +1,10 @@
+django==5.2.5
+djangorestframework
+djangorestframework-simplejwt
+django-cors-headers
+gunicorn
+whitenoise
+dj-database-url
+psycopg2-binary
+python-dotenv
+requests
