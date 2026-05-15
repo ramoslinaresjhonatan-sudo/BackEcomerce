@@ -60,6 +60,7 @@ class Producto(models.Model):
     unidad_medida = models.CharField(max_length=50, default='unidad')
     stock_inicial = models.IntegerField(default=0)
     proveedor = models.CharField(max_length=150, null=True, blank=True)
+    caracteristicas = models.ManyToManyField('Caracteristica', related_name='productos', blank=True)
 
     def __str__(self):
         return self.nombre
@@ -213,3 +214,13 @@ class Almacen(models.Model):
 
     class Meta:
         db_table = 'api_almacen'
+
+
+class Caracteristica(models.Model):
+    """HU7 – Gestionar Características Compartidas"""
+    nombre = models.CharField(max_length=150, unique=True)
+    detalle = models.TextField(blank=True, null=True)
+    estado = models.BooleanField(default=True)
+
+    def __str__(self):
+        return self.nombre

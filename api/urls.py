@@ -14,6 +14,7 @@ router.register(r'almacenes', views.AlmacenViewSet, basename='almacen')
 router.register(r'roles', views.RolViewSet, basename='rol')
 router.register(r'permisos', views.PermisosViewSet, basename='permiso')
 router.register(r'archivos', views.ArchivoGlobalViewSet, basename='archivo')
+router.register(r'caracteristicas', views.CaracteristicaViewSet, basename='caracteristica')
 
 urlpatterns = [
     path('', include(router.urls)),

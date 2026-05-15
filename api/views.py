@@ -6,13 +6,15 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
 # pyrefly: ignore [missing-import]
-from .models import Categoria, Producto, Tienda, Suscripcion, Sucursal, Almacen, Rol, Permisos, ArchivoGlobal
-# pyrefly: ignore [missing-import]
+from .models import (
+    Categoria, Producto, Tienda, Suscripcion, Sucursal, Almacen, 
+    Rol, Permisos, ArchivoGlobal, Caracteristica
+)
 from .serializers import (
     LoginSerializer, UsuarioSerializer, RegisterSerializer,
     CategoriaSerializer, ProductoSerializer, TiendaSerializer,
     SuscripcionSerializer, SucursalSerializer, AlmacenSerializer,
-    RolSerializer, PermisosSerializer, ArchivoGlobalSerializer
+    RolSerializer, PermisosSerializer, ArchivoGlobalSerializer, CaracteristicaSerializer
 )
 
 Usuario = get_user_model()
@@ -340,3 +342,24 @@ class ArchivoGlobalViewSet(viewsets.ModelViewSet):
         archivo.estado = not archivo.estado
         archivo.save()
         return Response({'estado': archivo.estado})
+
+class CaracteristicaViewSet(viewsets.ModelViewSet):
+    """HU7 – Gestionar Características Compartidas"""
+    queryset = Caracteristica.objects.all()
+    serializer_class = CaracteristicaSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        """Las características son globales/compartidas (según requerimiento)."""
+        queryset = Caracteristica.objects.all()
+        q = self.request.query_params.get('q')
+        if q:
+            queryset = queryset.filter(nombre__icontains=q)
+        return queryset
+
+    @action(detail=True, methods=['post'])
+    def toggle_estado(self, request, pk=None):
+        carac = self.get_object()
+        carac.estado = not carac.estado
+        carac.save()
+        return Response({'estado': carac.estado})

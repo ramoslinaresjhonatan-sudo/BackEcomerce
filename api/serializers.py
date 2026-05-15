@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 # pyrefly: ignore [missing-import]
 from .models import (
     Categoria, Producto, Ecomerce, ImagenProducto, Tienda,
-    Suscripcion, Sucursal, Almacen, Rol, Permisos, ArchivoGlobal
+    Suscripcion, Sucursal, Almacen, Rol, Permisos, ArchivoGlobal, Caracteristica
 )
 
 class ArchivoGlobalSerializer(serializers.ModelSerializer):
@@ -36,12 +36,25 @@ class TiendaSerializer(serializers.ModelSerializer):
 
 class UsuarioSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, required=False)
+    username = serializers.CharField(required=False)
     tienda_data = TiendaSerializer(source='tienda', read_only=True)
 
     class Meta:
         model = Usuario
         fields = ['id', 'username', 'email', 'first_name', 'last_name',
                   'apellido_m', 'tipo_usuario', 'is_active', 'password', 'tienda', 'tienda_data']
+
+    def create(self, validated_data):
+        # Usar el email como username si no se proporciona
+        if not validated_data.get('username'):
+            validated_data['username'] = validated_data.get('email')
+        
+        password = validated_data.pop('password', None)
+        user = Usuario.objects.create(**validated_data)
+        if password:
+            user.set_password(password)
+            user.save()
+        return user
 
     def update(self, instance, validated_data):
         password = validated_data.pop('password', None)
@@ -117,14 +130,16 @@ class ProductoSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'nombre', 'url', 'precio', 'descripcion', 'nvistas', 
             'creado_en', 'estado', 'categorias', 'imagenes', 'imagenes_urls', 'tienda',
-            'sku', 'unidad_medida', 'stock_inicial', 'proveedor'
+            'sku', 'unidad_medida', 'stock_inicial', 'proveedor', 'caracteristicas'
         ]
 
     def create(self, validated_data):
         imagenes_data = validated_data.pop('imagenes_urls', [])
         categorias_data = validated_data.pop('categorias', [])
+        caracteristicas_data = validated_data.pop('caracteristicas', [])
         producto = Producto.objects.create(**validated_data)
         producto.categorias.set(categorias_data)
+        producto.caracteristicas.set(caracteristicas_data)
         for url in imagenes_data:
             ImagenProducto.objects.create(producto=producto, url=url)
         return producto
@@ -132,6 +147,7 @@ class ProductoSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):
         imagenes_data = validated_data.pop('imagenes_urls', None)
         categorias_data = validated_data.pop('categorias', None)
+        caracteristicas_data = validated_data.pop('caracteristicas', None)
         
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
@@ -139,6 +155,9 @@ class ProductoSerializer(serializers.ModelSerializer):
         
         if categorias_data is not None:
             instance.categorias.set(categorias_data)
+            
+        if caracteristicas_data is not None:
+            instance.caracteristicas.set(caracteristicas_data)
             
         if imagenes_data is not None:
             instance.imagenes.all().delete()
@@ -187,3 +206,9 @@ class AlmacenSerializer(serializers.ModelSerializer):
         if obj.responsable:
             return f"{obj.responsable.first_name} {obj.responsable.last_name}".strip() or obj.responsable.email
         return None
+
+class CaracteristicaSerializer(serializers.ModelSerializer):
+    """HU7 – Gestionar Características Compartidas"""
+    class Meta:
+        model = Caracteristica
+        fields = '__all__'
